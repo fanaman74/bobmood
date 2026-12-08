@@ -33,3 +33,7 @@ The default speech model is `mistralai/voxtral-mini-tts-2603` with `en_paul_neut
 4. To carry over history, export the JSON in **Settings > Your data** on the old address, then import it in the same section on the new address. Import merges sessions without copying provider keys or changing preferences.
 
 [Railway GitHub service source](https://docs.railway.com/services) · [Railway health checks](https://docs.railway.com/deployments/healthchecks)
+
+## Meadow audio
+
+The meadow uses an edited loop of [Gentle breeze and birds singing](https://commons.wikimedia.org/wiki/File:Gentle_breeze_and_birds_singing.ogg), a public-domain recording by ezwa. The loop is filtered, crossfaded, and set to a quiet level.

@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState,type RefObject} from 'react';
 import type {Meadow} from './meadowScene';
+import {MeadowSound} from './MeadowSound';
 import './meadow.css';
 
 export function MeadowHero({heading}:{heading:RefObject<HTMLHeadingElement|null>}){
@@ -26,11 +27,11 @@ export function MeadowHero({heading}:{heading:RefObject<HTMLHeadingElement|null>
 
  useEffect(()=>{
   const target=backdrop.current;
-  if(!target||typeof WebGL2RenderingContext==='undefined')return;
+  if(!target)return;
   let active=true;
-  const observer=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>setInView(entries[0].isIntersecting),{threshold:0.04});
+  const observer=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>setInView(entries[0].intersectionRatio>=.04),{threshold:0.04});
   observer?.observe(target);
-  void import('./meadowScene').then(({createMeadow})=>{
+  if(typeof WebGL2RenderingContext!=='undefined')void import('./meadowScene').then(({createMeadow})=>{
    if(!active)return;
    meadow.current=createMeadow(target,value=>{if(active)setReady(value);});
   }).catch(()=>{});
@@ -55,10 +56,13 @@ export function MeadowHero({heading}:{heading:RefObject<HTMLHeadingElement|null>
     <p>Check in with how you feel and find a small next step.</p>
     <a className="meadow-action" href="#main">Start a check-in</a>
    </div>
-   {ready&&<button type="button" className="meadow-motion" onClick={()=>setMotionOverride(!playing)}>
+   <div className="meadow-controls">
+   <MeadowSound active={inView&&foreground}/>
+   {ready&&<button type="button" className="meadow-motion meadow-control" onClick={()=>setMotionOverride(!playing)}>
     <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{playing?<path d="M9 5v14m6-14v14"/>:<path d="m8 5 11 7-11 7z"/>}</svg>
     {playing?'Pause scene':'Play scene'}
    </button>}
+   </div>
   </div>
  </section>;
 }
