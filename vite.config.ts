@@ -16,6 +16,6 @@ export default defineConfig({
     registerType:'autoUpdate',
     includeManifestIcons:false,
     manifest:{name:'BobMood',short_name:'BobMood',description:'A moment for yourself',start_url:'/',display:'standalone',theme_color:'#f5f6ef',background_color:'#f5f6ef',icons:[{src:'/assets/icon.svg',sizes:'any',type:'image/svg+xml',purpose:'any'}]},
-    workbox:{navigateFallbackDenylist:[/^\/api\//,/^\/health$/],globPatterns:['**/*.{html,js,css,svg,woff2}']}
+    workbox:{navigateFallbackDenylist:[/^\/api\//,/^\/health$/],globPatterns:['**/*.{html,js,css,svg,woff2,webp}']}
   })]
 });

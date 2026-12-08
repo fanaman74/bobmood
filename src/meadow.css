@@ -1,0 +1,23 @@
+.meadow-hero{position:relative;isolation:isolate;display:grid;min-height:max(480px,calc(100vh - 74px));min-height:max(480px,calc(100svh - 74px));overflow:hidden;background:#5b776e;color:#fffdf4}
+.meadow-visual,.meadow-shade{position:absolute;inset:0;pointer-events:none}
+.meadow-visual{z-index:-2;background:radial-gradient(ellipse at 74% 21%,#fae2ad 0%,transparent 42%),radial-gradient(ellipse at 86% 89%,#759761 0%,transparent 48%),linear-gradient(180deg,#7ba8bc 0%,#bbd4c9 47%,#889775 48%,#3f6448 71%,#254335 100%);background-size:cover;background-position:center}
+.meadow-visual canvas{display:block;width:100%;height:100%;opacity:0}
+.meadow-visual.meadow-ready canvas{opacity:1}
+.meadow-shade{z-index:-1;background:linear-gradient(90deg,rgba(18,39,34,.81) 0%,rgba(20,40,36,.72) 28%,rgba(25,49,43,.18) 68%,transparent 100%),linear-gradient(0deg,rgba(14,32,28,.32),transparent 49%)}
+.meadow-inner{width:min(100%,1260px);min-height:inherit;position:relative;margin-inline:auto;display:flex;align-items:center;padding:65px 40px 110px}
+.meadow-copy{width:min(100%,680px)}
+.meadow-copy h1{max-width:11ch;font-size:clamp(3.55rem,7.8vw,6rem);line-height:1.02;letter-spacing:-.04em;text-wrap:balance}
+.meadow-copy p{max-width:32ch;margin-top:24px;color:#fffdf4;font-size:clamp(1.04rem,1.8vw,1.22rem);line-height:1.5;text-wrap:pretty}
+.meadow-action{display:inline-flex;align-items:center;justify-content:center;min-height:52px;margin-top:30px;padding:12px 24px;border-radius:8px;color:#1b3a2f;background:#f2f4d9;text-decoration:none;font-weight:700}
+.meadow-action:hover{background:#fffcea}
+.meadow-action:focus-visible,.meadow-motion:focus-visible{outline:2px solid #fff9db;outline-offset:4px}
+.meadow-motion{position:absolute;right:40px;bottom:30px;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:7px 14px;border:1px solid #b5c5a6;border-radius:8px;background:#1f3a30;color:#fffdf4;font-size:.9rem;font-weight:650}
+.meadow-motion:hover{background:#315447}
+.meadow-home{outline:none}
+@media(max-width:900px){.meadow-inner{padding-inline:25px}.meadow-motion{right:25px}}
+@media(max-width:700px){.meadow-hero{min-height:max(460px,calc(100vh - 104px));min-height:max(460px,calc(100svh - 104px))}.meadow-inner{align-items:flex-end;padding:55px 23px 105px}.meadow-shade{background:linear-gradient(0deg,rgba(17,35,29,.94) 0%,rgba(19,38,31,.81) 28%,rgba(21,46,39,.63) 45%,rgba(29,55,49,.12) 76%,transparent)}.meadow-copy h1{font-size:clamp(3.2rem,11vw,4.7rem)}.meadow-copy p{margin-top:17px}.meadow-action{margin-top:23px}.meadow-motion{right:23px;bottom:20px}}
+@media(max-width:370px){.meadow-inner{padding-inline:17px}.meadow-copy h1{font-size:clamp(2.7rem,12vw,3.55rem)}}
+.meadow-home{padding-top:32px}.meadow-home:focus-visible{outline-offset:-3px}
+.meadow-visual{background-image:url('/assets/meadow-desktop.webp'),linear-gradient(180deg,#7ba8bc 0%,#bbd4c9 47%,#6b8a5e 48%,#254335 100%)}
+.meadow-home:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
+@media(max-width:700px){.meadow-visual{background-image:url('/assets/meadow-mobile.webp'),linear-gradient(180deg,#7ba8bc 0%,#bbd4c9 47%,#6b8a5e 48%,#254335 100%)}}

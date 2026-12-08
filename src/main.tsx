@@ -6,6 +6,7 @@ import {names,reflect} from './providers';
 import {erase,read,save} from './storage';
 import {Player} from './Player';
 import {Settings} from './Settings';
+import {MeadowHero} from './MeadowHero';
 import './styles.css';
 
 type Stage='open'|'name'|'body'|'score'|'options'|'talk'|'exercise'|'checkout'|'done'|'crisis';
@@ -174,6 +175,7 @@ export function App(){
   setGp(showGp);setResult(delta);setCheckouts(checkouts+1);setStage('done');
  }
  const canMap=stage==='open';
+ const showMeadow=page==='Check-in'&&stage==='open';
  const voiceButton=Recognizer&&<button type="button" className="quiet voice" aria-label={capturing?'Stop dictation':'Dictate with your microphone'} title={capturing?'Stop dictation':'Dictate with your microphone'} onClick={voice}><Icon name="mic" size={19}/>{capturing?'Stop dictation':'Use voice'}</button>;
  const compose=(ongoing=false)=><form className="compose" onSubmit={event=>void listen(event,ongoing)}>
   <label className="sr-only" htmlFor="feeling">{ongoing?'What else is on your mind?':'What’s going on for you right now?'}</label>
@@ -214,11 +216,12 @@ export function App(){
   <a className="skip" href="#main">Skip to content</a>
   <header className="header"><div className="header-inner">
    <button className="brand" onClick={()=>navigate('Check-in')} aria-label="BobMood check-in"><img src="/assets/icon.svg" width="39" height="39" alt=""/><span>BobMood</span></button>
-   <nav aria-label="Main navigation">{(Object.keys(navigation) as Page[]).map(label=><button disabled={stage==='crisis'} aria-current={page===label?'page':undefined} className={page===label?'current':''} key={label} onClick={()=>navigate(label)}><Icon name={navigation[label]} size={18}/><span>{label}</span></button>)}</nav>
+   <nav aria-label="Main navigation">{(Object.keys(navigation) as Page[]).map(label=><button disabled={stage==='crisis'} aria-current={page===label?'page':undefined} className={page===label?'current':''} key={label} onClick={()=>{if(label===page&&showMeadow){const main=document.getElementById("main");main?.focus({preventScroll:true});main?.scrollIntoView();}else navigate(label);}}><Icon name={navigation[label]} size={18}/><span>{label}</span></button>)}</nav>
    <span className="mode"><span aria-hidden="true"/>{names[store.settings.provider]}{store.settings.provider!=='local'&&<span className="model-name"> · {store.settings.providers[store.settings.provider].model}</span>}</span>
   </div></header>
-  <main id="main" className="container">
-   <div className="welcome"><h1 tabIndex={-1} ref={heading}>{stage==='crisis'?'Support right now':titleText[page][0]}</h1>{stage!=='crisis'&&<p>{titleText[page][1]}</p>}</div>
+  {showMeadow&&<MeadowHero heading={heading}/>}
+  <main id="main" tabIndex={-1} className={showMeadow?"container meadow-home":"container"}>
+   {!showMeadow&&<div className="welcome"><h1 tabIndex={-1} ref={heading}>{stage==='crisis'?'Support right now':titleText[page][0]}</h1>{stage!=='crisis'&&<p>{titleText[page][1]}</p>}</div>}
    {storageStatus&&stage!=='crisis'&&<p className="callout" role="status">{storageStatus}</p>}
    {page==='Check-in'&&<div className={stage==='crisis'?'single-column':'workspace'}>
     <div ref={phasePanel}>
