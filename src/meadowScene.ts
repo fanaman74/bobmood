@@ -55,37 +55,29 @@ const fragmentShader=`
   return vec2(wave,abs(wave)*.13);
  }
 
- // Match the blue gradient behind the white clouds. The color key and
- // sky boundary keep the drifting layers behind the trees and tall flowers.
- vec3 clearSky(vec2 p){
-  float x=p.x,y=p.y;
-  return vec3(.055+.27*x+.37*y+.05*x*y,
-   .37+.69*x-.24*x*x+.63*y-.52*x*y,
-   .68+.40*x-.15*x*x+.37*y-.29*x*y);
- }
- float whiteCloud(vec3 c,vec2 p){
-  float excess=c.r-clearSky(p).r;
-  return smoothstep(.10,.34,excess)*smoothstep(.53,.73,c.b)*
-   (1.0-smoothstep(.465,.565,p.y));
+ // Only translate genuine sky pixels. Sampling along the motion path keeps
+ // the foreground outlines intact even when clouds pass behind thin stems.
+ float skyPixel(vec3 c){
+  float blue=smoothstep(.10,.24,c.b-c.r)*smoothstep(.47,.67,c.b);
+  float cream=smoothstep(.57,.74,min(c.r,c.g))*smoothstep(.58,.73,c.b);
+  return max(blue,cream);
  }
 
  void main(){
   vec2 p=vec2(frameUV.x,1.0-frameUV.y)*uCrop+uOffset;
   vec3 meadow=photo(p+flowerMotion(p));
-  vec2 drift=vec2(-.024*sin(uTime*.16),.005*sin(uTime*.13));
-  if(abs(drift.x)+abs(drift.y)>.00001){
-   vec3 sky=clearSky(p);
-   float brightHere=whiteCloud(meadow,p);
-   float openBlue=smoothstep(.13,.31,meadow.b-meadow.r)*smoothstep(.51,.68,meadow.b)
-    *(1.0-smoothstep(.445,.565,p.y));
-   float openSky=max(brightHere,openBlue);
-   vec2 movedUV=p+drift;
-   vec3 wasThere=photo(movedUV);
-   float movedCloud=whiteCloud(wasThere,movedUV);
-   vec3 cloudDelta=(wasThere-clearSky(movedUV))*movedCloud-(meadow-sky)*brightHere;
-   meadow+=cloudDelta*openSky;
+  vec2 drift=vec2(-.021*sin(uTime*.15),.004*sin(uTime*.13));
+  if(abs(drift.x)+abs(drift.y)>.00001&&p.y<.56){
+   vec3 shifted=photo(p+drift);
+   float unobstructed=min(skyPixel(meadow),skyPixel(shifted));
+   unobstructed=min(unobstructed,skyPixel(photo(p+drift*.48)));
+   unobstructed=min(unobstructed,skyPixel(photo(p-drift*.38)));
+   float horizon=1.0-smoothstep(.415,.55,p.y);
+   float edge=smoothstep(.004,.045,p.x)*(1.0-smoothstep(.955,.996,p.x));
+   float tallStalk=(1.0-smoothstep(.013,.035,abs(p.x-(.707+.20*p.y))))*smoothstep(.08,.14,p.y);
+   meadow=mix(meadow,shifted,unobstructed*horizon*edge*(1.0-tallStalk));
   }
-  gl_FragColor=vec4(clamp(meadow,0.0,1.0),1.0);
+  gl_FragColor=vec4(meadow,1.0);
  }
 `;
 
