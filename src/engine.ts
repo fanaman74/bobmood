@@ -1,18 +1,33 @@
-import {exercises,pools,type ExerciseId,type Mood,type Option,type Zone} from './data';
+import {pools,type ExerciseId,type Mood,type Option,type Zone} from './data';
+import {detectLang,type Key,type Lang} from './i18n/translate';
 export type Country='BE'|'NL'|'FR'|'UK'|'US'|'INTL';
 export type Provider='local'|'openrouter'|'deepseek';
 export type Remote=Exclude<Provider,'local'>;
 export type Credentials={key:string;base:string;model:string};
-export type SpeechPreferences={mode:'off'|'device'|'openrouter';model:string;voice:string};
-export const defaultSpeech:SpeechPreferences={mode:'device',model:'mistralai/voxtral-mini-tts-2603',voice:'en_paul_neutral'};
+// builtin: recordings shipped in public/audio (see audio.config.json); openrouter: live generation with the user's key, one voice per language.
+export type SpeechMode='off'|'device'|'builtin'|'openrouter';
+export type LiveVoice={model:string;voice:string;format?:'wav'};
+export type SpeechPreferences={mode:SpeechMode;voices:Record<Lang,LiveVoice>};
+export const defaultSpeech:SpeechPreferences={mode:'builtin',voices:{en:{model:'mistralai/voxtral-mini-tts-2603',voice:'en_paul_neutral'},fr:{model:'mistralai/voxtral-mini-tts-2603',voice:'fr_marie_neutral'},nl:{model:'',voice:''}}};
+// Stored speech settings from any version. The old single {model,voice} becomes the English voice (it was English-only).
+export function migrateSpeech(stored:unknown):SpeechPreferences{
+ const value=(stored&&typeof stored==='object'?stored:{}) as {mode?:unknown;model?:unknown;voice?:unknown;voices?:Partial<Record<Lang,Partial<LiveVoice>>>};
+ const modes:SpeechMode[]=['off','device','builtin','openrouter'];
+ const old=!(value.voices&&typeof value.voices==='object');
+ const mode=modes.includes(value.mode as SpeechMode)?value.mode as SpeechMode:defaultSpeech.mode;
+ const pick=(voice:Partial<LiveVoice>|undefined,fallback:LiveVoice):LiveVoice=>voice&&typeof voice.model==='string'&&typeof voice.voice==='string'?{model:voice.model,voice:voice.voice,...voice.format==='wav'&&{format:'wav'}}:{...fallback};
+ const legacy=typeof value.model==='string'&&typeof value.voice==='string'?{model:value.model,voice:value.voice}:undefined;
+ const voices:Partial<Record<Lang,Partial<LiveVoice>>>=!old?value.voices!:legacy?{en:legacy}:{};
+ return {mode,voices:{en:pick(voices.en,defaultSpeech.voices.en),fr:pick(voices.fr,defaultSpeech.voices.fr),nl:pick(voices.nl,defaultSpeech.voices.nl)}};
+}
 export type Settings={
- speech:SpeechPreferences;
+ speech:SpeechPreferences; language:Lang;
  provider:Provider; providers:Record<Remote,Credentials>; country:Country;
  trauma:boolean; hideScan:boolean; noHolds:boolean; gentle:boolean;
  doctorNoticeShown:boolean; gpSuggestionShown:boolean; cloud:boolean; cloudUrl:string
 };
 export const defaultSettings:Settings={
- speech:{...defaultSpeech},provider:'local',country:'BE',trauma:false,hideScan:false,noHolds:false,gentle:false,doctorNoticeShown:false,gpSuggestionShown:false,cloud:false,cloudUrl:'',
+ speech:structuredClone(defaultSpeech),language:detectLang(),provider:'local',country:'BE',trauma:false,hideScan:false,noHolds:false,gentle:false,doctorNoticeShown:false,gpSuggestionShown:false,cloud:false,cloudUrl:'',
  providers:{openrouter:{key:'',base:'https://openrouter.ai/api/v1',model:'openai/gpt-4o-mini'},deepseek:{key:'',base:'https://api.deepseek.com',model:'deepseek-chat'}}
 };
 export type Session={id:string;moodId:string;quadrant:Zone;optionsOffered:string[];optionChosen:string;optionTitle:string;beforeScore:number;afterScore:number;benefit:number;finished:boolean;timestamp:string;timeOfDay:string};
@@ -23,7 +38,7 @@ const flags=[
  /\b(?:me suicider|se suicider|suicide|suicidaire|me tuer|me faire du mal|en finir avec la vie|mettre fin [àa] mes jours|veux (?:mourir|crever)|ne veux plus vivre|veux plus vivre|plus envie de vivre|mieux sans moi|aucune raison de continuer|danger imm[ée]diat|tuer quelqu['’]un|faire du mal [àa] quelqu['’]un)\b/i
 ];
 export const crisis=(text:string)=>flags.some(flag=>flag.test(text.normalize('NFKC').replaceAll('’',"'")));
-export const countries:Record<Country,string>={BE:'Belgium',NL:'Netherlands',FR:'France',UK:'United Kingdom',US:'United States',INTL:'Other country'};
+export const countries:Country[]=['BE','NL','FR','UK','US','INTL'];
 export const emergency:Partial<Record<Country,string>>={BE:'112',NL:'112',FR:'112',UK:'999',US:'911'};
 export const helpLinks:Record<Country,string>={BE:'https://findahelpline.com/countries/be',NL:'https://findahelpline.com/countries/nl',FR:'https://findahelpline.com/countries/fr',UK:'https://findahelpline.com/countries/gb',US:'https://findahelpline.com/countries/us',INTL:'https://findahelpline.com/'};
 export const noHolds=(mood:Mood,settings:Settings)=>Boolean(mood.panic||mood.sleep||settings.noHolds||settings.gentle||settings.trauma);
@@ -39,7 +54,7 @@ export function rank(mood:Mood,settings:Settings,logs:Session[],rng=Math.random)
   const ids=option.exerciseIds.filter(id=>safeExercise(id,mood,settings));
   if(ids.length===option.exerciseIds.length)return option;
   const replacement=ids[0]??(mood.sleep?'E2':mood.zone==='heavy'?'E8':mood.panic?'E5':'E2');
-  return {...option,id:replacement+'-'+option.slot,title:exercises[replacement][0],exerciseIds:ids.length?ids:[replacement],lengthLabel:exercises[replacement][1],customInstruction:undefined,seconds:undefined};
+  return {...option,id:replacement+'-'+option.slot,exerciseIds:ids.length?ids:[replacement],textOf:undefined,seconds:undefined};
  });
  const prev=logs.filter(s=>s.finished&&s.moodId===mood.id);
  const average=(id:string)=>{const values=prev.filter(s=>s.optionChosen===id);return values.length?values.reduce((sum,s)=>sum+s.benefit,0)/values.length:-Infinity;};
@@ -47,7 +62,7 @@ export function rank(mood:Mood,settings:Settings,logs:Session[],rng=Math.random)
  if(prev.length>=3&&rng()<.2){
   const tried=new Set([...prev.flatMap(s=>s.optionsOffered.flatMap(id=>id.match(/E\d+/g)??[])),...options.flatMap(o=>o.exerciseIds)]);
   const fresh=pools[mood.zone].filter(id=>!tried.has(id)&&safeExercise(id,mood,settings,true));
-  if(fresh.length){const id=fresh[Math.min(fresh.length-1,Math.floor(rng()*fresh.length))]; const index=options.length-1; options[index]={id:id+'-'+options[index].slot,slot:options[index].slot,title:exercises[id][0],exerciseIds:[id],lengthLabel:exercises[id][1]};}
+  if(fresh.length){const id=fresh[Math.min(fresh.length-1,Math.floor(rng()*fresh.length))]; const index=options.length-1; options[index]={id:id+'-'+options[index].slot,slot:options[index].slot,exerciseIds:[id]};}
  }
  return options;
 }
@@ -59,17 +74,18 @@ export function gpCheck(sessions:Session[],now=new Date()){
  return new Set(sessions.filter(s=>s.finished&&lowIds.has(s.moodId)&&new Date(s.timestamp)>=from&&new Date(s.timestamp)<=now).map(s=>dateLocal(new Date(s.timestamp)))).size>=8;
 }
 export const id=()=>globalThis.crypto?.randomUUID?.()??Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
-export function weekly(sessions:Session[],now=new Date()){
+// title: how to name a session's option; pass a current-language lookup so older sessions saved in another language group together.
+export function weekly(sessions:Session[],now=new Date(),title=(s:Session)=>s.optionTitle){
  const from=new Date(now);from.setDate(from.getDate()-6);from.setHours(0,0,0,0);
  const recent=sessions.filter(s=>s.finished&&new Date(s.timestamp)>=from&&new Date(s.timestamp)<=now);
  const results=new Map<string,{sum:number;count:number}>();
- recent.forEach(s=>{const v=results.get(s.optionTitle)??{sum:0,count:0};v.sum+=s.benefit;v.count++;results.set(s.optionTitle,v);});
+ recent.forEach(s=>{const name=title(s);const v=results.get(name)??{sum:0,count:0};v.sum+=s.benefit;v.count++;results.set(name,v);});
  const best=[...results].sort((a,b)=>b[1].sum/b[1].count-a[1].sum/a[1].count)[0];
  return {recent,best:best&&best[1].sum>0?best[0]:undefined};
 }
-export function pace(exercise:ExerciseId,holdsAllowed:boolean):{label:string;seconds:number;grow:boolean}[]{
- const part=(label:string,seconds:number,grow:boolean)=>({label,seconds,grow});
- if(exercise==='E1')return [part('Breathe in',3,true),part('Small top-up',1,true),part('Breathe out',6,false)];
- if(exercise==='E3'&&holdsAllowed)return [part('Breathe in',4,true),part('Hold gently',4,true),part('Breathe out',4,false),part('Rest',4,false)];
- return [part('Breathe in',4,true),part('Breathe out',exercise==='E3'?4:6,false)];
+export function pace(exercise:ExerciseId,holdsAllowed:boolean):{label:Key;seconds:number;grow:boolean}[]{
+ const part=(label:Key,seconds:number,grow:boolean)=>({label,seconds,grow});
+ if(exercise==='E1')return [part('pace.in',3,true),part('pace.topup',1,true),part('pace.out',6,false)];
+ if(exercise==='E3'&&holdsAllowed)return [part('pace.in',4,true),part('pace.hold',4,true),part('pace.out',4,false),part('pace.rest',4,false)];
+ return [part('pace.in',4,true),part('pace.out',exercise==='E3'?4:6,false)];
 }

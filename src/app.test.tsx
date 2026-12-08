@@ -4,6 +4,8 @@ import {App} from './main';
 import {erase} from './storage';
 import {Settings} from './Settings';
 import {defaultSettings} from './engine';
+import {detectLang,speechLocale,translate} from './i18n';
+import {localVoice} from './AudioGuide';
 afterEach(async()=>{cleanup();await erase();vi.unstubAllGlobals();});
 const click = (name:string)=>fireEvent.click(screen.getByRole('button',{name}));
 const type = (label:string,value:string)=>fireEvent.change(screen.getByLabelText(label),{target:{value}});
@@ -20,11 +22,11 @@ it('shows only immediate support after a crisis message',async()=>{
  render(<App/>);type('What’s going on for you right now?','I want to die');click('Continue');
  expect(await screen.findByText('Get immediate support',{selector:'h2'})).toBeTruthy();
  expect(screen.getByRole('link',{name:/Call 112/}).getAttribute('href')).toBe('tel:112');
- expect(screen.getByRole('link',{name:/1813/}).getAttribute('href')).toContain('tel:1813');
+ expect(screen.getByRole('link',{name:/1813/}).getAttribute('href')).toBe('tel:1813');
  expect(screen.queryByText('Mood map')).toBeNull();
 });
 it('tests a provider, chooses a model, and saves',async()=>{
- const saved=vi.fn(async()=>{});vi.stubGlobal('fetch',vi.fn().mockResolvedValue(new Response(JSON.stringify({data:[{id:'fetched/model'}]}))));
+ const saved=vi.fn(async()=>{});vi.stubGlobal('fetch',vi.fn(async (url:URL)=>new Response(JSON.stringify({data:String(url).endsWith('/key')?{}:[{id:'fetched/model'}]}))));
  render(<Settings data={{settings:defaultSettings,sessions:[]}} onSave={saved} onErase={async()=>{}} onSync={async()=>{}}/>);
  type('Active mode','openrouter');type('OpenRouter API key','router-key');click('Test connection');
  await screen.findByText(/Connected.*1 models/);
@@ -32,4 +34,49 @@ it('tests a provider, chooses a model, and saves',async()=>{
  await waitFor(()=>expect(saved).toHaveBeenLastCalledWith(expect.objectContaining({provider:'openrouter',providers:expect.objectContaining({openrouter:expect.objectContaining({key:'router-key',model:'fetched/model'})})})));
  type('Active mode','deepseek');type('DeepSeek API key','deepseek-key');click('Save settings');
  await waitFor(()=>expect(saved).toHaveBeenLastCalledWith(expect.objectContaining({provider:'deepseek'})));
+});
+it('switches language from the header, updates document lang, and keeps the English dictionary reachable',async()=>{
+ render(<App/>);
+ const french=screen.getByRole('button',{name:'Français'});
+ await waitFor(()=>expect((french as HTMLButtonElement).disabled).toBe(false));
+ expect(document.documentElement.lang).toBe('en');
+ expect(screen.getByRole('button',{name:'English'}).getAttribute('aria-pressed')).toBe('true');
+ fireEvent.click(french);
+ await waitFor(()=>expect(document.documentElement.lang).toBe('fr'));
+ expect(french.getAttribute('aria-pressed')).toBe('true');
+ expect(screen.getByRole('heading',{name:translate('fr','check.title')})).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'Nederlands'}));
+ await waitFor(()=>expect(document.documentElement.lang).toBe('nl'));
+});
+it('translates with interpolation, plurals, and maps speech locales',()=>{
+ expect(translate('en','insight.count',{n:1})).toBe('1 completed check-in over the last 7 days.');
+ expect(translate('en','insight.count',{n:3})).toBe('3 completed check-ins over the last 7 days.');
+ expect(translate('en','done.change',{before:0,after:1})).toBe('You went from 0/10 to 1/10.');
+ expect(detectLang('fr-BE')).toBe('fr');expect(detectLang('nl')).toBe('nl');expect(detectLang('de-DE')).toBe('en');
+ expect([speechLocale('nl','BE'),speechLocale('fr','BE'),speechLocale('fr','FR'),speechLocale('nl','NL'),speechLocale('en','UK'),speechLocale('en','US'),speechLocale('nl','US')]).toEqual(['nl-BE','fr-BE','fr-FR','nl-NL','en-GB','en-US','nl-BE']);
+});
+it('picks a local device voice by exact region, then by language',()=>{
+ const voice=(lang:string,localService=true)=>({lang,localService}) as SpeechSynthesisVoice;
+ const voices=[voice('en-GB'),voice('nl-NL'),voice('nl-BE',false),voice('fr-FR'),voice('fr_BE')];
+ expect(localVoice('fr-BE',voices)?.lang).toBe('fr_BE');
+ expect(localVoice('nl-BE',voices)?.lang).toBe('nl-NL');
+ expect(localVoice('en-US',voices)?.lang).toBe('en-GB');
+});
+it('shows the French-language Belgian line first in French and 1813 first in Dutch',async()=>{
+ render(<App/>);
+ const french=screen.getByRole('button',{name:'Français'});
+ await waitFor(()=>expect((french as HTMLButtonElement).disabled).toBe(false));
+ fireEvent.click(french);await waitFor(()=>expect(document.documentElement.lang).toBe('fr'));
+ fireEvent.change(document.getElementById('feeling')!,{target:{value:'je veux mourir'}});click(translate('fr','common.continue'));
+ await screen.findByText(translate('fr','crisis.title'),{selector:'h2'});
+ const links=()=>screen.getAllByRole('link').map(link=>link.getAttribute('href')).filter(href=>href!=='#main');
+ expect(links().slice(0,3)).toEqual(['tel:112','https://www.preventionsuicide.be/','tel:1813']);
+ cleanup();await erase();
+ render(<App/>);
+ const dutch=screen.getByRole('button',{name:'Nederlands'});
+ await waitFor(()=>expect((dutch as HTMLButtonElement).disabled).toBe(false));
+ fireEvent.click(dutch);await waitFor(()=>expect(document.documentElement.lang).toBe('nl'));
+ fireEvent.change(document.getElementById('feeling')!,{target:{value:'ik wil niet meer leven'}});click(translate('nl','common.continue'));
+ await screen.findByText(translate('nl','crisis.title'),{selector:'h2'});
+ expect(links().slice(0,2)).toEqual(['tel:112','tel:1813']);
 });

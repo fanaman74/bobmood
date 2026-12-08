@@ -1,9 +1,13 @@
 import {useEffect,useState} from 'react';
 import {exercises,type ExerciseId,type Mood,type Option} from './data';
+import {content,exerciseText,optionText} from './i18n/content';
+import {narrationFor} from './narration';
 import {crisis,noHolds,pace,type Settings} from './engine';
 import {AudioGuide} from './AudioGuide';
+import {speechLocale,useT} from './i18n';
 
 export function Player({option,mood,settings,onFinish,onStop,onCrisis}:{option:Option;mood:Mood;settings:Settings;onFinish:()=>void;onStop:()=>void;onCrisis:()=>void}){
+ const {t,lang}=useT();
  const [index,choose]=useState(0);
  const [step,setStep]=useState(0);
  const [elapsed,setElapsed]=useState(0);
@@ -14,10 +18,12 @@ export function Player({option,mood,settings,onFinish,onStop,onCrisis}:{option:O
  const [time,setTime]=useState('');
  const exercise=option.exerciseIds[index];
  const data=exercise?exercises[exercise]:undefined;
+ const info=exercise?exerciseText(lang,exercise):undefined;
+ const text=optionText(lang,option);
  const breathing=exercise==='E1'||exercise==='E2'||exercise==='E3';
  const muscle=exercise==='E6';
- const duration=option.seconds??data?.[4]??0;
- const steps=data?.[5]??[];
+ const duration=option.seconds??data?.seconds??0;
+ const steps=info?.steps??[];
  const canHold=!noHolds(mood,settings);
  const phases=breathing?pace(exercise,holds&&canHold):[];
  const cycle=phases.reduce((count,phase)=>count+phase.seconds,0);
@@ -41,31 +47,31 @@ export function Player({option,mood,settings,onFinish,onStop,onCrisis}:{option:O
  const editNote=(v:string)=>{if(crisis(v))onCrisis();else setNote(v);};
  function toggleTimer(){if(started!==null){setStarted(null);return;} const from=remaining?elapsed:0;setElapsed(from);setStarted(Date.now()-from*1000);}
  function switchExercise(i:number){reset();choose(i);setDizzy(false);setHolds(false);setNote('');setTime('');}
- const title=option.exerciseIds.length>1?data?.[0]:option.title;
- const narration=[title,'You can keep your eyes open. It is fine to stop at any time.',option.customInstruction,muscle?'Move from feet to face. Tense each muscle group gently for five seconds, then release for ten seconds.':exercise==='E3'?(holds&&canHold?'Breathe in, hold gently, breathe out, and rest for four seconds each.':'Breathe in gently for four seconds and out for four seconds.'):[...steps].join(' ')].filter(Boolean).join(' ');
+ const title=option.exerciseIds.length>1?info?.title:text.title;
+ const narration=narrationFor({option,exerciseIndex:index,holds,canHold,lang});
  return <section className="panel flow player">
-  <div className="between"><span className="tag">{option.slot} · {option.lengthLabel}</span><button className="quiet danger" onClick={()=>{setStarted(null);onStop();}}>Stop</button></div>
-  <h2>{title}</h2><p className="muted">It’s fine to stop at any time. You can keep your eyes open.</p>
-  {option.exerciseIds.length>1&&<div className="choice-row" aria-label="Exercise choices">{option.exerciseIds.map((id:ExerciseId,i)=><button key={id} className={index===i?'selected':''} aria-pressed={index===i} onClick={()=>switchExercise(i)}>{exercises[id][0]}</button>)}</div>}
-  {option.customInstruction&&<p>{option.customInstruction}</p>}
+  <div className="between"><span className="tag">{content(lang).slots[option.slot]} · {text.length}</span><button className="quiet danger" onClick={()=>{setStarted(null);onStop();}}>{t('player.stop')}</button></div>
+  <h2>{title}</h2><p className="muted">{t('player.reassure')}</p>
+  {option.exerciseIds.length>1&&<div className="choice-row" aria-label={t('player.choices')}>{option.exerciseIds.map((id:ExerciseId,i)=><button key={id} className={index===i?'selected':''} aria-pressed={index===i} onClick={()=>switchExercise(i)}>{exerciseText(lang,id).title}</button>)}</div>}
+  {text.note&&<p>{text.note}</p>}
   {breathing&&<div className="breathe">
    <div className={'pacer '+(dizzy?'stopped ':'')+(started!==null&&!dizzy&&phase?.grow?'expand':'')} aria-hidden="true"></div>
-   <div className="pace-label" aria-live="polite">{dizzy?'Return to normal breathing':started===null?'Breathe at your own pace':phase?.label}</div>
-   {exercise==='E3'&&<label className="inline"><input type="checkbox" checked={holds&&canHold} disabled={!canHold||dizzy} onChange={event=>{reset();setHolds(event.target.checked);}}/> Include breath holds</label>}
-   <button className="text-button" onClick={()=>{reset();setDizzy(true);}}>Feeling dizzy or tingly?</button>
-   {dizzy&&<p role="status">The pacer has stopped. Let your breathing return to its normal rhythm.</p>}
+   <div className="pace-label" aria-live="polite">{dizzy?t('player.normal'):started===null?t('player.ownPace'):phase&&t(phase.label)}</div>
+   {exercise==='E3'&&<label className="inline"><input type="checkbox" checked={holds&&canHold} disabled={!canHold||dizzy} onChange={event=>{reset();setHolds(event.target.checked);}}/> {t('player.holds')}</label>}
+   <button className="text-button" onClick={()=>{reset();setDizzy(true);}}>{t('player.dizzy')}</button>
+   {dizzy&&<p role="status">{t('player.stopped')}</p>}
   </div>}
   {!dizzy&&(steps.length>0&&(breathing?<ol className="steps">{steps.map(item=><li key={item}>{item}</li>)}</ol>:<div className="step-card">
-    {steps.length>1&&<div className="small muted">Step {step+1} of {steps.length}</div>}
-    <p>{muscle?<>{steps[step]}. {started!==null?(elapsed%15<5?'Tense gently for five seconds.':'Release for ten seconds.'):'Tense for five seconds, then release for ten.'}</>:steps[step]}</p>
-    {steps.length>1&&<div className="row"><button className="quiet" disabled={!step} onClick={()=>setStep(step-1)}>Previous step</button><button className="quiet" disabled={step===steps.length-1} onClick={()=>setStep(step+1)}>Next step</button></div>}
+    {steps.length>1&&<div className="small muted">{t('player.step',{n:step+1,total:steps.length})}</div>}
+    <p>{muscle?<>{steps[step]}. {t(started!==null?(elapsed%15<5?'muscle.tense':'muscle.release'):'muscle.idle')}</>:steps[step]}</p>
+    {steps.length>1&&<div className="row"><button className="quiet" disabled={!step} onClick={()=>setStep(step-1)}>{t('player.prev')}</button><button className="quiet" disabled={step===steps.length-1} onClick={()=>setStep(step+1)}>{t('player.next')}</button></div>}
   </div>))}
-  {['E4','E10','E12','E13'].includes(exercise)||!exercise?<label className="field">{exercise==='E4'?'One word for the feeling':exercise==='E12'?'What’s on your mind?':exercise==='E10'?'My next small action':'A private note (optional)'}
+  {['E4','E10','E12','E13'].includes(exercise)||!exercise?<label className="field">{t(exercise==='E4'?'note.E4':exercise==='E12'?'note.E12':exercise==='E10'?'note.E10':'note.other')}
    {exercise==='E4'?<input value={note} maxLength={70} onChange={e=>editNote(e.target.value)}/>:<textarea rows={2} value={note} onChange={e=>editNote(e.target.value)}/>}</label>:null}
-  {exercise==='E12'&&<label className="field">When will you make time for it?<input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label>}
-  {!dizzy&&<AudioGuide text={narration} config={settings.speech} apiKey={settings.providers.openrouter.key}/>}
-  {duration>0&&!dizzy&&<div className="timer row"><output aria-label="Time remaining">{clock}</output><button className="quiet" onClick={toggleTimer}>{started!==null?'Pause timer':elapsed&&remaining?'Resume timer':remaining?'Start timer':'Restart timer'}</button>{muscle&&started!==null&&<span className="muted">{15-elapsed%15}s in this round</span>}</div>}
-  <p className="small muted">{data?data[2]+' evidence · '+data[3]:''}</p>
-  <button className="primary" onClick={()=>{setStarted(null);onFinish();}}>Check in again</button>
+  {exercise==='E12'&&<label className="field">{t('note.when')}<input type="time" value={time} onChange={e=>setTime(e.target.value)}/></label>}
+  {!dizzy&&<AudioGuide lang={lang} locale={speechLocale(lang,settings.country)} text={narration} config={settings.speech} apiKey={settings.providers.openrouter.key}/>}
+  {duration>0&&!dizzy&&<div className="timer row"><output aria-label={t('timer.label')}>{clock}</output><button className="quiet" onClick={toggleTimer}>{t(started!==null?'timer.pause':elapsed&&remaining?'timer.resume':remaining?'timer.start':'timer.restart')}</button>{muscle&&started!==null&&<span className="muted">{t('muscle.round',{n:15-elapsed%15})}</span>}</div>}
+  <p className="small muted">{data&&info?t('player.evidence',{level:info.level,source:data.source}):''}</p>
+  <button className="primary" onClick={()=>{setStarted(null);onFinish();}}>{t('player.done')}</button>
  </section>;
 }

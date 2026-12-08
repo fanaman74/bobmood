@@ -46,12 +46,31 @@ describe('storage and providers',()=>{
   expect(await read()).toEqual(state);
   await erase();expect((await read()).sessions).toEqual([]);
  });
+ it('gives a saved store without a language the browser-derived default',async()=>{
+  vi.stubGlobal('crypto',webcrypto);
+  const {language,...legacy}=defaultSettings;void language;
+  await save({settings:legacy as typeof defaultSettings,sessions:[]});
+  vi.stubGlobal('navigator',{language:'nl-BE'});
+  expect((await read()).settings.language).toBe('nl');
+  await save({settings:{...defaultSettings,language:'fr'},sessions:[]});
+  expect((await read()).settings.language).toBe('fr');
+  await erase();
+ });
  it('loads both provider model lists and reports an invalid credential',async()=>{
-  const fetcher=vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({data:[{id:'router-model'}]}))).mockResolvedValueOnce(new Response(JSON.stringify({data:[{id:'deepseek-chat'}]}))).mockResolvedValueOnce(new Response('',{status:401}));
+  const fetcher=vi.fn()
+   .mockResolvedValueOnce(new Response(JSON.stringify({data:{}})))
+   .mockResolvedValueOnce(new Response(JSON.stringify({data:[{id:'router-model'}]})))
+   .mockResolvedValueOnce(new Response(JSON.stringify({data:[{id:'deepseek-chat'}]})))
+   .mockResolvedValueOnce(new Response('',{status:401}));
   vi.stubGlobal('fetch',fetcher);
   expect((await testProvider({...defaultSettings.providers.openrouter,key:'test'})).models).toEqual(['router-model']);
   expect((await testProvider({...defaultSettings.providers.deepseek,key:'test'})).models).toEqual(['deepseek-chat']);
-  await expect(testProvider({...defaultSettings.providers.deepseek,key:'test'})).rejects.toThrow('401');
-  expect(String(fetcher.mock.calls[0][0])).toBe('https://openrouter.ai/api/v1/models');
+  await expect(testProvider({...defaultSettings.providers.openrouter,key:'test'})).rejects.toThrow('401');
+  expect(fetcher.mock.calls.map(([url])=>String(url))).toEqual([
+   'https://openrouter.ai/api/v1/key',
+   'https://openrouter.ai/api/v1/models',
+   'https://api.deepseek.com/models',
+   'https://openrouter.ai/api/v1/key'
+  ]);
  });
 });

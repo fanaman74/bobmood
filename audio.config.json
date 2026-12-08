@@ -1,0 +1,18 @@
+{
+ "_comment": "Built-in narration voices for npm run audio:generate. Changing model, voice, speed or instructions gives new file names, so rerun audio:generate (add --prune to drop the old files) and commit public/audio. speed and instructions are optional; only some models (for example Gemini TTS) honour instructions.",
+ "languages": {
+  "en": {"model": "mistralai/voxtral-mini-tts-2603", "voice": "en_paul_neutral"},
+  "fr": {"model": "mistralai/voxtral-mini-tts-2603", "voice": "fr_marie_neutral"},
+  "nl": null
+ },
+ "_nl": "Dutch is not chosen yet: voxtral-mini-tts-2603 has no Dutch voice. Listen to the configured MAI-Voice samples with npm run audio:samples -- --lang nl, then set languages.nl to {\"model\": \"...\", \"voice\": \"...\"}. Until then audio:generate skips nl and the app uses the device voice for Dutch.",
+ "samples": [
+  {"lang": "en", "model": "mistralai/voxtral-mini-tts-2603", "voice": "en_paul_neutral"},
+  {"lang": "fr", "model": "mistralai/voxtral-mini-tts-2603", "voice": "fr_marie_neutral"},
+  {"lang": "nl", "model": "mistralai/voxtral-mini-tts-3-0", "voice": ""},
+  {"lang": "nl", "model": "elevenlabs/eleven-v3", "voice": ""},
+  {"lang": "nl", "model": "microsoft/mai-voice-2.1-flash", "voice": "nl-NL-Grant:MAI-Voice-2.1-Flash"},
+  {"lang": "nl", "model": "microsoft/mai-voice-2.1-flash", "voice": "nl-NL-Harper:MAI-Voice-2.1-Flash"},
+  {"lang": "nl", "model": "microsoft/mai-voice-2.1-flash", "voice": "nl-NL-Sander:MAI-Voice-2.1-Flash"}
+ ]
+}

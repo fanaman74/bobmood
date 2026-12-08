@@ -1,8 +1,10 @@
 import {useEffect,useRef,useState} from 'react';
+import {useT} from './i18n';
 
 const recording='/assets/meadow-ambience.mp3';
 
 export function MeadowSound({active}:{active:boolean}){
+ const {t}=useT();
  const audio=useRef<HTMLAudioElement>(null);
  const requested=useRef(false);
  const playVersion=useRef(0);
@@ -65,13 +67,13 @@ export function MeadowSound({active}:{active:boolean}){
 
  return <>
   <audio ref={audio} muted={!on} loop preload="none" aria-hidden="true" onError={event=>unavailable(event.currentTarget)}/>
-  {error&&<p className="meadow-sound-status" role="status">Sound is unavailable. Try again when you’re ready.</p>}
-  <button type="button" className="meadow-control" aria-pressed={on} aria-label="Sound" onClick={toggle}>
+  {error&&<p className="meadow-sound-status" role="status">{t('sound.unavailable')}</p>}
+  <button type="button" className="meadow-control" aria-pressed={on} aria-label={t('sound.label')} onClick={toggle}>
    <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
     <path d="M11 5 6 9H3v6h3l5 4V5Z"/>
     {on?<path d="M15 9a4 4 0 0 1 0 6m3-8a7 7 0 0 1 0 10"/>:<path d="m16 10 5 5m0-5-5 5"/>}
    </svg>
-   Sound {on?'on':'off'}
+   {t(on?'sound.on':'sound.off')}
   </button>
  </>;
 }
