@@ -5,7 +5,8 @@ import {Settings} from './Settings';
 import {audioKey,textKey,type AudioManifest} from './audioKey';
 import {defaultSettings,defaultSpeech,type Settings as Preferences} from './engine';
 import {LanguageProvider,translate,type Lang} from './i18n';
-import {allNarrations,narrationEntries} from './narration';
+import {allNarrations,narrationEntries,recordingEntries} from './narration';
+import {cueTextsFor} from './cues';
 import {testModel} from './providers';
 import {clearRecordings,ownRecording,recordingId,recordings,saveRecording} from './recordings';
 import {generateRecordings,parseSpeechModels,testSpeechKey} from './speechStudio';
@@ -132,9 +133,12 @@ describe('playing your own recordings',()=>{
 
 describe('narration labels',()=>{
  it.each(['en','fr','nl'] as Lang[])('labels every narration in %s with a localized title, without changing the list',lang=>{
-  const entries=narrationEntries(lang);
+  const entries=recordingEntries(lang),narrations=narrationEntries(lang);
   expect(entries.map(entry=>entry.text)).toEqual(allNarrations(lang));
+  expect(entries.slice(0,narrations.length)).toEqual(narrations);
+  expect(entries.slice(narrations.length).map(entry=>entry.text)).toEqual(cueTextsFor(lang));
   expect(entries[0].title).toBe(translate(lang,'studio.previewItem'));
+  expect(entries.find(entry=>entry.text===translate(lang,'pace.in'))?.title).toBe(translate(lang,'studio.cueItem',{text:translate(lang,'pace.in')}));
   for(const entry of entries)expect(entry.title.trim()).toBeTruthy();
  });
 });

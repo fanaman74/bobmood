@@ -7,18 +7,19 @@ export type Credentials={key:string;base:string;model:string};
 // builtin: recordings shipped in public/audio (see audio.config.json); openrouter: live generation with the user's key, one voice per language.
 export type SpeechMode='off'|'device'|'builtin'|'openrouter';
 export type LiveVoice={model:string;voice:string;format?:'wav'};
-export type SpeechPreferences={mode:SpeechMode;voices:Record<Lang,LiveVoice>};
-export const defaultSpeech:SpeechPreferences={mode:'builtin',voices:{en:{model:'mistralai/voxtral-mini-tts-2603',voice:'en_paul_neutral'},fr:{model:'mistralai/voxtral-mini-tts-2603',voice:'fr_marie_neutral'},nl:{model:'',voice:''}}};
+// cues: short spoken timer cues in Player (src/cues.ts); on by default, ignored when mode is off.
+export type SpeechPreferences={mode:SpeechMode;voices:Record<Lang,LiveVoice>;cues:boolean};
+export const defaultSpeech:SpeechPreferences={mode:'builtin',voices:{en:{model:'mistralai/voxtral-mini-tts-2603',voice:'en_paul_neutral'},fr:{model:'mistralai/voxtral-mini-tts-2603',voice:'fr_marie_neutral'},nl:{model:'',voice:''}},cues:true};
 // Stored speech settings from any version. The old single {model,voice} becomes the English voice (it was English-only).
 export function migrateSpeech(stored:unknown):SpeechPreferences{
- const value=(stored&&typeof stored==='object'?stored:{}) as {mode?:unknown;model?:unknown;voice?:unknown;voices?:Partial<Record<Lang,Partial<LiveVoice>>>};
+ const value=(stored&&typeof stored==='object'?stored:{}) as {mode?:unknown;model?:unknown;voice?:unknown;cues?:unknown;voices?:Partial<Record<Lang,Partial<LiveVoice>>>};
  const modes:SpeechMode[]=['off','device','builtin','openrouter'];
  const old=!(value.voices&&typeof value.voices==='object');
  const mode=modes.includes(value.mode as SpeechMode)?value.mode as SpeechMode:defaultSpeech.mode;
  const pick=(voice:Partial<LiveVoice>|undefined,fallback:LiveVoice):LiveVoice=>voice&&typeof voice.model==='string'&&typeof voice.voice==='string'?{model:voice.model,voice:voice.voice,...voice.format==='wav'&&{format:'wav'}}:{...fallback};
  const legacy=typeof value.model==='string'&&typeof value.voice==='string'?{model:value.model,voice:value.voice}:undefined;
  const voices:Partial<Record<Lang,Partial<LiveVoice>>>=!old?value.voices!:legacy?{en:legacy}:{};
- return {mode,voices:{en:pick(voices.en,defaultSpeech.voices.en),fr:pick(voices.fr,defaultSpeech.voices.fr),nl:pick(voices.nl,defaultSpeech.voices.nl)}};
+ return {mode,voices:{en:pick(voices.en,defaultSpeech.voices.en),fr:pick(voices.fr,defaultSpeech.voices.fr),nl:pick(voices.nl,defaultSpeech.voices.nl)},cues:typeof value.cues==='boolean'?value.cues:defaultSpeech.cues};
 }
 export type Settings={
  speech:SpeechPreferences; language:Lang;

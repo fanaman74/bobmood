@@ -36,6 +36,7 @@ export const en={
  'footer.local':'Local mode keeps check-ins on this device.','footer.remote':'Reflections use {provider}.','footer.support':'Get immediate support',
  'player.stop':'Stop','player.reassure':'It’s fine to stop at any time. You can keep your eyes open.','player.choices':'Exercise choices','player.normal':'Return to normal breathing','player.ownPace':'Breathe at your own pace','player.holds':'Include breath holds','player.dizzy':'Feeling dizzy or tingly?','player.stopped':'The pacer has stopped. Let your breathing return to its normal rhythm.','player.step':'Step {n} of {total}','player.prev':'Previous step','player.next':'Next step','player.evidence':'{level} evidence · {source}','player.done':'Check in again',
  'pace.in':'Breathe in','pace.topup':'Small top-up','pace.out':'Breathe out','pace.hold':'Hold gently','pace.rest':'Rest',
+ 'cue.end':'Gently come back. Notice how you feel now.','player.cues':'Voice cues','studio.cueItem':'Cue · {text}',
  'muscle.tense':'Tense gently for five seconds.','muscle.release':'Release for ten seconds.','muscle.idle':'Tense for five seconds, then release for ten.','muscle.round':'{n}s in this round',
  'note.E4':'One word for the feeling','note.E12':'What’s on your mind?','note.E10':'My next small action','note.other':'A private note (optional)','note.when':'When will you make time for it?',
  'timer.label':'Time remaining','timer.pause':'Pause timer','timer.resume':'Resume timer','timer.start':'Start timer','timer.restart':'Restart timer',

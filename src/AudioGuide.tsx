@@ -25,12 +25,14 @@ export const forgetManifest=()=>{manifestRequest=undefined;};
 const start=(element:HTMLAudioElement)=>{try{void Promise.resolve(element.play()).catch(()=>{});}catch{/* autoplay refused: the controls stay available */}};
 
 // mode builtin: your own recording (made in Settings, this browser only) → shipped recording → device voice. openrouter: live voice for this language (needs key, model and voice) → builtin chain.
-export function AudioGuide({text,config,apiKey,lang,locale,label}:{text:string;config:SpeechPreferences;apiKey:string;lang:Lang;locale:string;label?:string}){
+// stopSignal: any change stops playback (Player bumps it when the timer starts). onActive: whether narration is loading or audible.
+export function AudioGuide({text,config,apiKey,lang,locale,label,stopSignal=0,onActive}:{text:string;config:SpeechPreferences;apiKey:string;lang:Lang;locale:string;label?:string;stopSignal?:number;onActive?:(active:boolean)=>void}){
  const {t}=useT();
  const [url,setUrl]=useState('');
  const [status,setStatus]=useState('');
  const [busy,setBusy]=useState(false);
  const [speaking,setSpeaking]=useState(false);
+ const [playing,setPlaying]=useState(false);
  const player=useRef<HTMLAudioElement>(null);
  const request=useRef<AbortController|null>(null);
  const generated=useRef('');
@@ -41,10 +43,16 @@ export function AudioGuide({text,config,apiKey,lang,locale,label}:{text:string;c
   request.current=null;
   player.current?.pause();
   if(utterance.current){utterance.current.onend=null;utterance.current.onerror=null;window.speechSynthesis?.cancel();utterance.current=null;}
-  setBusy(false);setSpeaking(false);
+  setBusy(false);setSpeaking(false);setPlaying(false);
  }
+ const active=busy||speaking||playing;
+ const reported=useRef(onActive);reported.current=onActive;
+ useEffect(()=>{reported.current?.(active);},[active]);
+ useEffect(()=>()=>reported.current?.(false),[]);
+ const firstSignal=useRef(stopSignal);
+ useEffect(()=>{if(stopSignal!==firstSignal.current){firstSignal.current=stopSignal;stop();}},[stopSignal]);
  useEffect(()=>{
-  setUrl('');setStatus('');setBusy(false);setSpeaking(false);
+  setUrl('');setStatus('');setBusy(false);setSpeaking(false);setPlaying(false);
   return ()=>{
    request.current?.abort();request.current=null;
    if(utterance.current){utterance.current.onend=null;utterance.current.onerror=null;window.speechSynthesis?.cancel();utterance.current=null;}
@@ -138,7 +146,7 @@ export function AudioGuide({text,config,apiKey,lang,locale,label}:{text:string;c
  if(config.mode==='off'||!text.trim())return null;
  return <div className="audio-guide">
   <div className="row"><button type="button" className="quiet" disabled={busy||speaking} onClick={()=>void play()}>{busy?t('audio.preparing'):label??t('audio.listen')}</button>{(busy||speaking)&&<button type="button" className="quiet" onClick={()=>{stop();setStatus(t('audio.stopped'));}}>{t('audio.stop')}</button>}</div>
-  {url&&<audio ref={player} src={url} controls preload="metadata" aria-label={t('audio.aria')}/>}
+  {url&&<audio ref={player} src={url} controls preload="metadata" aria-label={t('audio.aria')} onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>setPlaying(false)}/>}
   {status&&<p role="status" className="small muted">{status}</p>}
  </div>;
 }

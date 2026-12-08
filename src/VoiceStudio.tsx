@@ -2,7 +2,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import type {LiveVoice,SpeechPreferences} from './engine';
 import {loadManifest} from './AudioGuide';
 import {recordingPath} from './audioKey';
-import {narrationEntries} from './narration';
+import {recordingEntries} from './narration';
 import {recordings,recordingId,type RecordingInfo} from './recordings';
 import {estimate,generateRecordings,jobId,loadSpeechModels,synthesize,testSpeechKey,voiceFits,voiceLabel,type Job,type JobState,type SpeechModel} from './speechStudio';
 import {errorText,langs,translate,useT,type Lang} from './i18n';
@@ -75,7 +75,7 @@ function RecordingStudio({saved,apiKey,draftKey,dirty,models}:{saved:SpeechPrefe
  const controller=useRef<AbortController|null>(null);
  const ready=langs.filter(code=>configured(saved.voices[code]));
  const scoped=scope==='all'?ready:[scope];
- const groups=useMemo(()=>scoped.map(code=>({code,entries:narrationEntries(code).map(entry=>({...entry,id:recordingId(code,entry.text)}))})),[scoped.join()]);
+ const groups=useMemo(()=>scoped.map(code=>({code,entries:recordingEntries(code).map(entry=>({...entry,id:recordingId(code,entry.text)}))})),[scoped.join()]);
  const visible=groups.flatMap(group=>group.entries.map(entry=>({...entry,lang:group.code})));
  const chosen=visible.filter(entry=>selected.has(entry.id));
  const characters=chosen.reduce((sum,entry)=>sum+entry.text.length,0);
@@ -84,7 +84,7 @@ function RecordingStudio({saved,apiKey,draftKey,dirty,models}:{saved:SpeechPrefe
  }
  useEffect(()=>{
   let live=true;void refresh();
-  void loadManifest().then(manifest=>{if(live)setShipped(new Set(langs.flatMap(code=>narrationEntries(code).filter(entry=>recordingPath(manifest,code,entry.text)).map(entry=>recordingId(code,entry.text)))));});
+  void loadManifest().then(manifest=>{if(live)setShipped(new Set(langs.flatMap(code=>recordingEntries(code).filter(entry=>recordingPath(manifest,code,entry.text)).map(entry=>recordingId(code,entry.text)))));});
   return ()=>{live=false;controller.current?.abort();};
  },[]);
  const source=(id:string):Source=>own.has(id)?'yours':shipped.has(id)?'shipped':'device';

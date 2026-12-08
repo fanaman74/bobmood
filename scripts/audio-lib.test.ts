@@ -2,7 +2,8 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it,vi} from 'vitest';
 import {audioKey,recordingPath,textKey} from '../src/audioKey';
-import {allNarrations} from '../src/narration';
+import {allNarrations,narrationEntries} from '../src/narration';
+import {cueTextsFor} from '../src/cues';
 import {buildManifest,maxInput,planLanguage,pool,pruneSelection,requestBody,sampleName,speechUrl,synthesize,voiceFor,type AudioConfig} from './audio-lib';
 
 const voice={model:'mistralai/voxtral-mini-tts-2603',voice:'fr_marie_neutral'};
@@ -41,6 +42,16 @@ describe('planning',()=>{
  it('refuses a narration over the 2400 character limit, and real narrations fit',()=>{
   expect(()=>planLanguage('en',voice,['a'.repeat(maxInput+1)],[])).toThrow(/2400/);
   for(const lang of ['en','fr','nl'] as const)expect(Math.max(...allNarrations(lang).map(text=>text.length))).toBeLessThanOrEqual(maxInput);
+ });
+ it('plans the full narrations unchanged and then the timer cues (65 recordings per language)',()=>{
+  for(const lang of ['en','fr','nl'] as const){
+   const narrations=narrationEntries(lang).map(entry=>entry.text),texts=allNarrations(lang);
+   expect(texts.slice(0,narrations.length)).toEqual(narrations);
+   expect(texts.slice(narrations.length)).toEqual(cueTextsFor(lang));
+   expect(planLanguage(lang,voice,texts,[]).entries).toHaveLength(65);
+  }
+  const before=planLanguage('fr',voice,narrationEntries('fr').map(entry=>entry.text),[]).entries;
+  expect(planLanguage('fr',voice,allNarrations('fr'),[]).entries.slice(0,before.length)).toEqual(before);
  });
  it('reuses the manifest’s revised filename only when the voice settings and file still match',()=>{
   const text='Breathe in.',file='0123456789abcd.mp3';

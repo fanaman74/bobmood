@@ -97,9 +97,10 @@ describe('speech settings migration',()=>{
   expect(migrateSpeech({mode:'off',model:'a/b',voice:'c'}).mode).toBe('off');
  });
  it('keeps current settings as saved and repairs malformed values',()=>{
-  const current:SpeechPreferences={mode:'device',voices:{en:{model:'a/en',voice:'e'},fr:{model:'a/fr',voice:'f'},nl:{model:'a/nl',voice:'n'}}};
+  const current:SpeechPreferences={mode:'device',voices:{en:{model:'a/en',voice:'e'},fr:{model:'a/fr',voice:'f'},nl:{model:'a/nl',voice:'n'}},cues:false};
   expect(migrateSpeech(current)).toEqual(current);
   expect(migrateSpeech(undefined)).toEqual(defaultSpeech);
+  expect(migrateSpeech({mode:'builtin',cues:'yes'}).cues).toBe(true);
   expect(migrateSpeech({mode:'loud',voices:{fr:{model:3}}})).toEqual(defaultSpeech);
  });
  it('migrates a stored store from the previous version on read',async()=>{

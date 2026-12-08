@@ -1,6 +1,7 @@
 import {exerciseIds,fallback,moods,type Option} from './data';
 import {exerciseText,optionText} from './i18n/content';
 import {translate,type Lang} from './i18n/translate';
+import {cueTextsFor} from './cues';
 export type NarrationInput={option:Option;exerciseIndex?:number;holds?:boolean;canHold?:boolean;lang:Lang};
 // The exact text Player hands to AudioGuide: title, reassurance, any option instruction, then the exercise's own guidance.
 export function narrationFor({option,exerciseIndex=0,holds=false,canHold=true,lang}:NarrationInput){
@@ -31,4 +32,10 @@ export function narrationEntries(lang:Lang):NarrationEntry[]{
  }
  return [...entries.values()];
 }
-export const allNarrations=(lang:Lang)=>narrationEntries(lang).map(entry=>entry.text);
+// Short timer cues (src/cues.ts), labelled for the recording list. A cue that matches a narration word for word is listed once.
+export function recordingEntries(lang:Lang):NarrationEntry[]{
+ const entries=narrationEntries(lang),known=new Set(entries.map(entry=>entry.text));
+ return [...entries,...cueTextsFor(lang).filter(text=>!known.has(text)).map(text=>({text,title:translate(lang,'studio.cueItem',{text}),detail:''}))];
+}
+// Everything npm run audio:generate records: the full narrations, then the cues. Adding texts never renames existing files.
+export const allNarrations=(lang:Lang)=>recordingEntries(lang).map(entry=>entry.text);
